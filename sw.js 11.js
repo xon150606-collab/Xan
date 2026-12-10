@@ -1,0 +1,14 @@
+var C="xan-v1",A=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png"];
+self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(A)}).then(function(){return self.skipWaiting()}))});
+self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener("fetch",function(e){
+  var r=e.request,u=new URL(r.url);
+  if(r.method!=="GET")return;
+  if(u.origin===location.origin){
+    e.respondWith(caches.match(r,{ignoreSearch:true}).then(function(m){
+      var n=fetch(r).then(function(x){if(x&&x.ok)caches.open(C).then(function(c){c.put(r,x.clone())});return x}).catch(function(){return m});
+      return m||n}));
+  }else if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){
+    e.respondWith(caches.match(r).then(function(m){return m||fetch(r).then(function(x){var y=x.clone();caches.open(C).then(function(c){c.put(r,y)});return x})}))
+  }
+});
